@@ -7,7 +7,7 @@ Team: Kent Adrian D. Ballares, John Philip S. Paller, Filbert B. Dawal.
 
 ## Stack
 
-- **Front end:** Next.js 16 (App Router, Cache Components, React view transitions), Tailwind CSS 4, Motion, Leaflet with OpenStreetMap/CARTO tiles (no paid map API)
+- **Front end:** Next.js 16 (App Router, Cache Components, React view transitions), Tailwind CSS 4, Motion, Leaflet with OpenStreetMap tiles (no paid map API)
 - **Back end:** Supabase (Postgres with row level security, Auth, Storage)
 
 ## Modules

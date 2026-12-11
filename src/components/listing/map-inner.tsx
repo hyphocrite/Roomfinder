@@ -26,8 +26,9 @@ export type MapProps = {
   fit?: boolean;
 };
 
-const TILE = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+// OpenStreetMap standard tiles: free, no API key (CARTO basemaps now require one).
+const TILE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 function priceIcon(price: number, active: boolean, delay: number) {
   return L.divIcon({
@@ -115,7 +116,7 @@ export default function MapInner({
       attributionControl
       className="h-full w-full"
     >
-      <TileLayer url={TILE} attribution={ATTR} subdomains="abcd" maxZoom={19} />
+      <TileLayer url={TILE} attribution={ATTR} maxZoom={19} />
       <PanaboOutline />
       {fit && fitPoints.length > 0 && <FitBounds points={fitPoints} />}
       {focus && radiusMeters ? (
