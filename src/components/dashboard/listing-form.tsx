@@ -344,7 +344,7 @@ function PhotoStep({ photos, setPhotos, userId, listingId }: { photos: Photo[]; 
       const preview = URL.createObjectURL(f);
       setPhotos((p) => [...p, { key, path: "", preview, uploading: true }]);
       const blob = await compress(f);
-      const ext = blob.type === "image/webp" ? "webp" : f.name.split(".").pop() || "jpg";
+      const ext = blob.type === "image/webp" ? "webp" : (f.name.includes(".") && f.name.split(".").pop()!.toLowerCase().replace(/[^a-z0-9]/g, "")) || "jpg";
       const path = `${userId}/${listingId}/${key}.${ext}`;
       const { error } = await supabase.storage.from(LISTING_BUCKET).upload(path, blob, { contentType: blob.type, upsert: false });
       if (error) {

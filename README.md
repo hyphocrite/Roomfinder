@@ -38,7 +38,7 @@ Open http://localhost:3000.
 
 ### Demo accounts (from `supabase/seed.sql`)
 
-All use the password `roomfinder123`.
+All use the password `roomfinder123`. These are for local development only: anyone who reads this README can sign in with them, including as admin.
 
 | Email | Role |
 | --- | --- |
@@ -54,6 +54,8 @@ The seeded boarding houses are **sample data** with freely licensed stand-in pho
 2. Link and push the schema: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
    (Or paste `supabase/migrations/*.sql` into the SQL editor.)
 3. Optional: run `supabase/seed.sql` in the SQL editor for the demo data and accounts.
+   **On any project other people can reach, change or remove the demo accounts straight after seeding**, because their password is public. In Supabase go to Authentication → Users and delete them (their listings go too), or set new passwords with:
+   `update auth.users set encrypted_password = crypt('<new strong password>', gen_salt('bf')) where email like '%@roomfinder.test';`
 4. To make your own account an admin, sign up in the app, then run:
    `update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'you@example.com');`
 5. Put the project URL and publishable (anon) key in `.env.local`, or in your host's environment variables.

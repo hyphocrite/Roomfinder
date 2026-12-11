@@ -4,9 +4,17 @@ import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = { error?: string; message?: string } | null;
 
+/** Only same-site paths. Browsers read "/\evil.com" and "/\t/evil.com" as "//evil.com", so parse instead of prefix-matching. */
 function safeNext(next: FormDataEntryValue | null) {
   const n = typeof next === "string" ? next : "";
-  return n.startsWith("/") && !n.startsWith("//") ? n : "/dashboard";
+  if (!n.startsWith("/") || n.includes("\\")) return "/dashboard";
+  try {
+    const base = "http://roomfinder.invalid";
+    const url = new URL(n, base);
+    return url.origin === base ? url.pathname + url.search + url.hash : "/dashboard";
+  } catch {
+    return "/dashboard";
+  }
 }
 
 export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {

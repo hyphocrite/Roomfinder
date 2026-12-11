@@ -1,4 +1,6 @@
 -- RoomFinder demo seed data (sample entries, not real boarding houses)
+-- WARNING: creates demo accounts, including an ADMIN, with the public password 'roomfinder123'.
+-- For local development. On a reachable project, delete them or change their passwords right after seeding.
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
 values ('00000000-0000-0000-0000-000000000000', '11111111-1111-4111-8111-111111111111', 'authenticated', 'authenticated', 'admin@roomfinder.test', crypt('roomfinder123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name": "RoomFinder Admin"}', now(), now(), '', '', '', '');
