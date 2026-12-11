@@ -3,11 +3,12 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
-import { Circle, MapContainer, Marker, Polygon, Polyline, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { Circle, Marker, Polygon, Polyline, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { formatPeso } from "@/lib/format";
 import { imageUrl } from "@/lib/images";
 import { NEW_VISAYAS_CENTER } from "@/lib/geo";
 import { PANABO_BOUNDARY, PANABO_BOUNDS } from "@/lib/panabo-boundary";
+import { StableMapContainer } from "./stable-map-container";
 import type { Landmark, Listing } from "@/lib/types";
 
 export type MapListing = Pick<Listing, "id" | "slug" | "name" | "lat" | "lng" | "price_min" | "purok"> & { cover?: string };
@@ -104,7 +105,7 @@ export default function MapInner({
   );
 
   return (
-    <MapContainer
+    <StableMapContainer
       center={[c.lat, c.lng]}
       zoom={zoom}
       scrollWheelZoom={interactive}
@@ -159,6 +160,6 @@ export default function MapInner({
           }}
         />
       )}
-    </MapContainer>
+    </StableMapContainer>
   );
 }
