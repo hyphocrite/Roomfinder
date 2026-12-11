@@ -33,7 +33,7 @@ export function Footer() {
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col justify-between gap-2 px-6 py-5 text-xs text-muted sm:flex-row">
           <span>© 2026 RoomFinder · IT 415 Final Project, DNSC Institute of Computing</span>
-          <span>Map data © OpenStreetMap contributors</span>
+          <span>Map data © OpenStreetMap contributors · <Link className="hover:text-ink" href="/credits">Photo credits</Link></span>
         </div>
       </div>
     </footer>

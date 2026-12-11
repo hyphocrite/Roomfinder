@@ -46,7 +46,7 @@ All use the password `roomfinder123`.
 | maria@roomfinder.test | Owner (verified) |
 | ramon@roomfinder.test | Owner |
 
-The seeded boarding houses are **sample data** with illustrated placeholder photos, not real places.
+The seeded boarding houses are **sample data** with freely licensed stand-in photos from Wikimedia Commons (credited at `/credits`), not real places.
 
 ## Use a hosted Supabase project
 
