@@ -15,14 +15,18 @@ import { getApprovedListings, getLandmarks, getListingBySlug } from "@/lib/data"
 import { distanceMeters } from "@/lib/geo";
 import { GENDER_LABEL } from "@/lib/types";
 
+// With Cache Components this must return at least one entry. When there are no listings at build
+// time (empty or unreachable database) use a placeholder that renders a 404; real slugs render on demand.
+const PLACEHOLDER_SLUG = "__placeholder__";
+
 export async function generateStaticParams() {
   const listings = await getApprovedListings();
-  return listings.map((l) => ({ slug: l.slug }));
+  return listings.length ? listings.map((l) => ({ slug: l.slug })) : [{ slug: PLACEHOLDER_SLUG }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/listings/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const listing = await getListingBySlug(slug);
+  const listing = slug === PLACEHOLDER_SLUG ? null : await getListingBySlug(slug);
   return listing ? { title: listing.name, description: listing.tagline ?? undefined } : { title: "Not found" };
 }
 
@@ -48,6 +52,7 @@ export default function ListingPage({ params }: PageProps<"/listings/[slug]">) {
 
 async function ListingDetail({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if (slug === PLACEHOLDER_SLUG) notFound();
   const [listing, landmarks, all] = await Promise.all([getListingBySlug(slug), getLandmarks(), getApprovedListings()]);
   if (!listing) notFound();
 

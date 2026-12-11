@@ -9,6 +9,18 @@ export const LISTING_SELECT = `
   images:boarding_house_images(id, path, position)
 `;
 
+/**
+ * `next build` prerenders pages, which calls Supabase. If the database is unreachable then
+ * (e.g. a paused free project), build with empty data instead of failing the deploy;
+ * the cache refreshes with real data within minutes of going live. At runtime errors still throw.
+ */
+const IS_BUILD = process.env.NEXT_PHASE === "phase-production-build";
+function failOrEmpty<T>(what: string, message: string, empty: T): T {
+  if (!IS_BUILD) throw new Error(message);
+  console.warn(`[build] Could not load ${what} from Supabase (${message}). Building with empty data.`);
+  return empty;
+}
+
 type RawListing = Omit<Listing, "amenities"> & { amenities: { amenity: Amenity }[] };
 
 export function normalizeListing(raw: RawListing): Listing {
@@ -29,7 +41,7 @@ export async function getApprovedListings(): Promise<Listing[]> {
     .select(LISTING_SELECT)
     .eq("status", "approved")
     .order("approved_at", { ascending: false });
-  if (error) throw new Error(error.message);
+  if (error) return failOrEmpty("listings", error.message, []);
   return (data as RawListing[]).map(normalizeListing);
 }
 
@@ -44,7 +56,7 @@ export async function getListingBySlug(slug: string): Promise<Listing | null> {
     .eq("slug", slug)
     .eq("status", "approved")
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) return failOrEmpty("listing", error.message, null);
   return data ? normalizeListing(data as RawListing) : null;
 }
 
@@ -54,7 +66,7 @@ export async function getAmenities(): Promise<Amenity[]> {
   cacheLife("hours");
   const supabase = createPublicClient();
   const { data, error } = await supabase.from("amenities").select("id, name, icon").order("name");
-  if (error) throw new Error(error.message);
+  if (error) return failOrEmpty("amenities", error.message, []);
   return data;
 }
 
@@ -68,6 +80,6 @@ export async function getLandmarks(): Promise<Landmark[]> {
     .select("id, name, short_name, lat, lng, is_default")
     .order("is_default", { ascending: false })
     .order("name");
-  if (error) throw new Error(error.message);
+  if (error) return failOrEmpty("landmarks", error.message, []);
   return data;
 }
