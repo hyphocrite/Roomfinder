@@ -62,7 +62,7 @@ function photoAllowed(path: string, listingId: string, existing: string[]) {
 }
 
 export async function saveListing(input: ListingInput): Promise<SaveResult> {
-  const viewer = await requireViewer();
+  await requireViewer();
   const invalid = validate(input);
   if (invalid) return invalid;
   if (!new RegExp(`^${UUID}$`, "i").test(input.id)) return { ok: false, error: "Invalid listing." };
@@ -73,6 +73,7 @@ export async function saveListing(input: ListingInput): Promise<SaveResult> {
     : await supabase.from("boarding_house_images").select("path").eq("boarding_house_id", input.id);
   const existing = (oldImages ?? []).map((i) => i.path);
   if (input.images.some((p) => !photoAllowed(p, input.id, existing))) return { ok: false, error: "One of the photos is not allowed. Upload it again.", field: "photos" };
+  if (!Array.isArray(input.amenity_ids) || input.amenity_ids.some((a) => !Number.isInteger(a) || a < 1 || a > 32767)) return { ok: false, error: "Invalid amenities.", field: "amenities" };
 
   const row = {
     name: input.name.trim(),
@@ -95,25 +96,24 @@ export async function saveListing(input: ListingInput): Promise<SaveResult> {
     contact_facebook: input.contact_facebook.trim() || null,
   };
 
-  if (input.isNew) {
-    const slug = `${slugify(row.name)}-${input.id.slice(0, 4)}`;
-    const { error } = await supabase.from("boarding_houses").insert({ ...row, id: input.id, slug, owner_id: viewer.id });
-    if (error) return { ok: false, error: error.message };
-  } else {
-    const { data, error } = await supabase.from("boarding_houses").update(row).eq("id", input.id).select("id");
-    if (error) return { ok: false, error: error.message };
-    if (!data?.length) return { ok: false, error: "You can’t edit this listing." };
+  // One database call, one transaction: the listing, its amenities and its photos are saved together
+  // or not at all (see the save_listing migration).
+  const { error } = await supabase.rpc("save_listing", {
+    p_id: input.id,
+    p_is_new: input.isNew,
+    p_slug: input.isNew ? `${slugify(row.name)}-${input.id.slice(0, 4)}` : null,
+    p_row: row,
+    p_amenity_ids: [...new Set(input.amenity_ids)],
+    p_images: input.images,
+  });
+  if (error) {
+    if (error.message.includes("listing_not_found")) return { ok: false, error: "You can’t edit this listing." };
+    if (error.message.includes("photo_path_not_allowed")) return { ok: false, error: "One of the photos is not allowed. Upload it again.", field: "photos" };
+    if (error.message.includes("save_listing")) return { ok: false, error: "The database is missing the save_listing function. Run the latest Supabase migrations." };
+    return { ok: false, error: error.message };
   }
 
-  // Replace amenities and images with the submitted set.
-  await supabase.from("boarding_house_amenities").delete().eq("boarding_house_id", input.id);
-  if (input.amenity_ids.length) {
-    const { error } = await supabase.from("boarding_house_amenities").insert(input.amenity_ids.map((amenity_id) => ({ boarding_house_id: input.id, amenity_id })));
-    if (error) return { ok: false, error: error.message };
-  }
-  await supabase.from("boarding_house_images").delete().eq("boarding_house_id", input.id);
-  const { error: imgErr } = await supabase.from("boarding_house_images").insert(input.images.map((path, position) => ({ boarding_house_id: input.id, path, position })));
-  if (imgErr) return { ok: false, error: imgErr.message };
+  // Storage cleanup happens only after the save succeeded, so a failed save never loses photos.
   const removed = existing.filter((p) => !input.images.includes(p) && !p.startsWith("/") && !p.startsWith("http"));
   if (removed.length) await supabase.storage.from(LISTING_BUCKET).remove(removed);
 
