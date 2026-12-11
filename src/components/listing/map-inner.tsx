@@ -3,10 +3,11 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
-import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { Circle, MapContainer, Marker, Polygon, Polyline, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { formatPeso } from "@/lib/format";
 import { imageUrl } from "@/lib/images";
 import { NEW_VISAYAS_CENTER } from "@/lib/geo";
+import { PANABO_BOUNDARY, PANABO_BOUNDS } from "@/lib/panabo-boundary";
 import type { Landmark, Listing } from "@/lib/types";
 
 export type MapListing = Pick<Listing, "id" | "slug" | "name" | "lat" | "lng" | "price_min" | "purok"> & { cover?: string };
@@ -56,6 +57,21 @@ const pickIcon = L.divIcon({
   iconSize: [0, 0],
 });
 
+// Everything outside Panabo City is greyed out, like Google Maps' city view.
+const WORLD: [number, number][] = [[-90, -180], [-90, 180], [90, 180], [90, -180]];
+const OUTSIDE_PANABO: [number, number][][] = [WORLD, PANABO_BOUNDARY];
+const MAX_BOUNDS = L.latLngBounds(PANABO_BOUNDS).pad(0.1);
+
+function PanaboOutline() {
+  return (
+    <>
+      <Polygon positions={OUTSIDE_PANABO} interactive={false} pathOptions={{ stroke: false, fillColor: "#1d1b18", fillOpacity: 0.28 }} />
+      <Polyline positions={[...PANABO_BOUNDARY, PANABO_BOUNDARY[0]]} interactive={false} pathOptions={{ color: "#fffdf9", weight: 6, opacity: 0.9 }} />
+      <Polyline positions={[...PANABO_BOUNDARY, PANABO_BOUNDARY[0]]} interactive={false} pathOptions={{ color: "#d93025", weight: 2.5, dashArray: "6 7", lineCap: "round" }} />
+    </>
+  );
+}
+
 function FitBounds({ points }: { points: { lat: number; lng: number }[] }) {
   const map = useMap();
   const key = points.map((p) => `${p.lat},${p.lng}`).join("|");
@@ -93,10 +109,14 @@ export default function MapInner({
       scrollWheelZoom={interactive}
       dragging={interactive}
       zoomControl={interactive}
+      maxBounds={MAX_BOUNDS}
+      maxBoundsViscosity={1}
+      minZoom={11}
       attributionControl
       className="h-full w-full"
     >
       <TileLayer url={TILE} attribution={ATTR} subdomains="abcd" maxZoom={19} />
+      <PanaboOutline />
       {fit && fitPoints.length > 0 && <FitBounds points={fitPoints} />}
       {focus && radiusMeters ? (
         <Circle center={[focus.lat, focus.lng]} radius={radiusMeters} pathOptions={{ color: "#2f5d50", weight: 1.5, fillColor: "#2f5d50", fillOpacity: 0.06, dashArray: "4 6" }} />
